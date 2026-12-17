@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cày Thuê CHUNA - Hệ Thống Liên Hệ & Đặt Đơn</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: #06060b;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Nền nhân vật Anime Bleach cố định phía sau */
+    .anime-bg-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      object-fit: cover;
+    }
+
+    /* Lớp phủ làm sâu màu nền để chữ và thẻ nổi bật rõ nét */
+    .bg-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(255, 85, 0, 0.16), transparent 44%),
+        radial-gradient(circle at 82% 25%, rgba(0, 229, 255, 0.15), transparent 44%),
+        linear-gradient(180deg, rgba(6, 6, 12, 0.52) 0%, rgba(7, 7, 14, 0.72) 55%, rgba(5, 5, 10, 0.88) 100%);
+    }
+
+    /* Canvas hạt tro lửa & hiệu ứng bấm nút */
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    /* Tiêu đề thương hiệu gradient rực lửa */
+    .title-gradient {
+      background: linear-gradient(180deg, #fffbeb 0%, #fbbf24 38%, #f97316 74%, #dc2626 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 24px rgba(249, 115, 22, 0.48));
+    }
+
+    /* Thẻ kính gaming cao cấp */
+    .glass-card {
+      background: linear-gradient(155deg, rgba(16, 18, 28, 0.88) 0%, rgba(10, 11, 18, 0.93) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 22px 46px -14px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    /* Viền sáng ưu tiên cho kênh Facebook */
+    .fb-priority-card {
+      border-color: rgba(96, 165, 250, 0.75);
+      box-shadow:
+        0 0 28px rgba(37, 99, 235, 0.26),
+        0 18px 40px -14px rgba(0, 0, 0, 0.82),
+        inset 0 1px 0 rgba(147, 197, 253, 0.22);
+    }
+
+    .fb-priority-card:hover {
+      border-color: rgba(147, 197, 253, 0.95);
+      box-shadow:
+        0 0 36px rgba(59, 130, 246, 0.38),
+        0 22px 48px -14px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 rgba(191, 219, 254, 0.3);
+    }
+
+    /* Hiệu ứng nảy lực khi bấm nút */
+    @keyframes btnPunch {
+      0% { transform: scale(1); }
+      30% { transform: scale(0.95); }
+      68% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    .btn-punch {
+      animation: btnPunch 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- HÌNH NỀN ANIME BLEACH (ICHIGO VASTO LORDE & CHIẾN BINH SẤM SÉT) -->
+  <svg class="anime-bg-layer" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="ichigoAura" cx="22%" cy="46%" r="44%">
+        <stop offset="0%" stop-color="#ff5500" stop-opacity="0.46" />
+        <stop offset="55%" stop-color="#b91c1c" stop-opacity="0.16" />
+        <stop offset="100%" stop-color="#06060b" stop-opacity="0" />
+      </radialGradient>
+
+      <radialGradient id="lightningAura" cx="78%" cy="46%" r="44%">
+        <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.42" />
+        <stop offset="55%" stop-color="#0284c7" stop-opacity="0.14" />
+        <stop offset="100%" stop-color="#06060b" stop-opacity="0" />
+      </radialGradient>
+
+      <linearGradient id="hairFlame" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fef08a" />
+        <stop offset="45%" stop-color="#f97316" />
+        <stop offset="100%" stop-color="#991b1b" />
+      </linearGradient>
+
+      <linearGradient id="bladeFireGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="30%" stop-color="#fde047" />
+        <stop offset="70%" stop-color="#ff4500" />
+        <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.2" />
+      </linearGradient>
+
+      <linearGradient id="bladeCyanGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="35%" stop-color="#22d3ee" />
+        <stop offset="75%" stop-color="#0284c7" />
+        <stop offset="100%" stop-color="#082f49" stop-opacity="0.2" />
+      </linearGradient>
+
+      <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="7" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+
+    <rect width="1440" height="900" fill="#06060b" />
+    <rect width="1440" height="900" fill="url(#ichigoAura)" />
+    <rect width="1440" height="900" fill="url(#lightningAura)" />
+
+    <circle cx="720" cy="450" r="300" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-opacity="0.24" stroke-dasharray="12 10" />
+    <circle cx="720" cy="450" r="355" fill="none" stroke="#00e5ff" stroke-width="1.6" stroke-opacity="0.22" stroke-dasharray="18 14" />
+    <path d="M180 680 Q720 340 1265 180" fill="none" stroke="#fef08a" stroke-width="2.2" stroke-opacity="0.34" filter="url(#neonGlow)" />
+    <path d="M1260 695 Q720 410 180 205" fill="none" stroke="#00e5ff" stroke-width="2.2" stroke-opacity="0.32" filter="url(#neonGlow)" />
+
+    <!-- NHÂN VẬT TRÁI: KUROSAKI ICHIGO VASTO LORDE (BLEACH) -->
+    <g transform="translate(22, 68)">
+      <path d="M172 152 C106 184, 64 288, 52 445 C92 412, 124 356, 148 282 Z" fill="url(#hairFlame)" opacity="0.92" />
+      <path d="M278 152 C334 188, 366 286, 380 418 C342 386, 316 334, 296 272 Z" fill="url(#hairFlame)" opacity="0.88" />
+      <path d="M205 292 C92 165, 2 96, -72 150 C-6 232, 42 322, 98 394 C22 404, -26 466, 12 545 C88 502, 162 454, 232 418 Z"
+            fill="#170707" stroke="#ff5500" stroke-width="3.2" />
+      <path d="M192 140 C160 52, 98 14, 78 60 C114 94, 144 132, 165 178 Z" fill="#ffffff" stroke="#fed7aa" stroke-width="1.6" />
+      <path d="M258 140 C290 52, 352 14, 372 60 C336 94, 306 132, 285 178 Z" fill="#ffffff" stroke="#fed7aa" stroke-width="1.6" />
+      <path d="M165 178 Q225 128 285 178 L272 288 Q225 340 178 288 Z" fill="#101016" stroke="#fb923c" stroke-width="3.2" />
+      <path d="M225 154 L225 204" stroke="#ef4444" stroke-width="4.2" stroke-linecap="round" />
+      <path d="M184 218 L216 233 L188 245 Z" fill="#fef08a" filter="url(#neonGlow)" />
+      <path d="M266 218 L234 233 L262 245 Z" fill="#ff4500" filter="url(#neonGlow)" />
+      <path d="M130 306 L320 306 L362 665 L225 582 L88 665 Z" fill="#130808" stroke="#ef4444" stroke-width="2.4" />
+      <path d="M285 352 L630 652 L600 672 L265 378 Z" fill="url(#bladeFireGrad)" filter="url(#neonGlow)" />
+      <path d="M285 352 L668 686" stroke="#ffffff" stroke-width="3.2" />
+    </g>
+
+    <!-- NHÂN VẬT PHẢI: CHIẾN BINH QUỶ SẤM SÉT XANH CYAN -->
+    <g transform="translate(962, 68)">
+      <path d="M245 292 C358 165, 448 96, 522 150 C456 232, 408 322, 352 394 C428 404, 476 466, 438 545 C362 502, 288 454, 218 418 Z"
+            fill="#05131c" stroke="#00e5ff" stroke-width="3.2" />
+      <path d="M195 140 C168 60, 118 30, 100 72 C132 100, 158 134, 174 178 Z" fill="#e0f2fe" />
+      <path d="M255 140 C282 60, 332 30, 350 72 C318 100, 292 134, 276 178 Z" fill="#e0f2fe" />
+      <path d="M174 178 Q225 128 276 178 L266 288 Q225 340 184 288 Z" fill="#091018" stroke="#22d3ee" stroke-width="3.2" />
+      <path d="M190 218 L218 233 L194 245 Z" fill="#22d3ee" filter="url(#neonGlow)" />
+      <path d="M260 218 L232 233 L256 245 Z" fill="#e0f2fe" filter="url(#neonGlow)" />
+      <path d="M130 306 L320 306 L362 665 L225 582 L88 665 Z" fill="#061119" stroke="#06b6d4" stroke-width="2.4" />
+      <path d="M168 352 L-175 652 L-145 672 L188 378 Z" fill="url(#bladeCyanGrad)" filter="url(#neonGlow)" />
+      <path d="M168 352 L-212 686" stroke="#ffffff" stroke-width="3.2" />
+    </g>
+  </svg>
+
+  <div class="bg-vignette" aria-hidden="true"></div>
+  <canvas id="ambient-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- PHẦN ĐẦU TRANG -->
+  <header class="relative z-10 max-w-5xl w-full mx-auto pt-8 pb-5 px-4 text-center">
+    <div class="inline-flex flex-col items-center">
+      <span class="px-3.5 py-1 rounded-full bg-orange-500/20 border border-orange-400/50 text-amber-300 text-xs font-extrabold uppercase tracking-widest mb-3">
+        ⚡ Hệ Thống Liên Hệ & Đặt Đơn Chính Thức
+      </span>
+      <h1 class="title-gradient text-4xl sm:text-6xl font-black tracking-tight leading-tight">
+        CÀY THUÊ CHUNA
+      </h1>
+      <p class="mt-2 text-sm sm:text-base font-bold text-slate-200 tracking-wide">
+        Được sở hữu bởi <span class="text-amber-400 font-black">VINA</span> • Uy Tín • Nhanh Chóng • Giá Rẻ
+      </p>
+
+      <div class="mt-4 px-4 py-2 rounded-2xl bg-gradient-to-r from-red-950/85 via-orange-900/75 to-red-950/85 border border-amber-400/50 text-[11px] sm:text-xs font-bold text-amber-200 shadow-lg">
+        🔥 ƯU ĐÃI ĐƠN: <span class="text-white">20K-49K Giảm 10%</span> • <span class="text-white">50K-99K Giảm 20%</span> • <span class="text-white">100K-500K Giảm 30%</span> • <span class="text-amber-300">Từ 501K Giảm 50%</span>
+        <span class="block text-[9px] font-normal text-amber-200/75 mt-0.5">*ưu đãi chỉ áp dụng cho chuyển khoản</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="relative z-10 max-w-6xl w-full mx-auto px-4 space-y-8 flex-1">
+
+    <!-- PHẦN 1: 4 NỀN TẢNG MẠNG XÃ HỘI -->
+    <section aria-label="4 nền tảng mạng xã hội" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+      <!-- 1. FACEBOOK (ƯU TIÊN - 2 KÊNH CHÍNH CHỦ) -->
+      <article class="glass-card fb-priority-card rounded-2xl border-2 p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shrink-0 shadow-lg shadow-blue-900/70">
+                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"/>
+                </svg>
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold text-white tracking-wide flex items-center gap-2 flex-wrap">
+                  <span>FACEBOOK</span>
+                  <span class="px-2.5 py-0.5 text-[10px] rounded-full bg-blue-500 text-white uppercase font-black shadow">Ưu tiên giao dịch</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-blue-200 font-semibold">2 kênh chính chủ giao dịch</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <!-- Kênh chính chủ 1 -->
+            <div class="rounded-xl bg-slate-900/80 border border-blue-400/35 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Kênh chính chủ 1</p>
+                <p class="text-xs sm:text-sm font-semibold text-white truncate">facebook.com/KaiserHua</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <a href="https://www.facebook.com/KaiserHua" target="_blank" rel="noopener noreferrer"
+                   class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold transition shadow-md shadow-blue-950/70">
+                  Mở Facebook 1
+                </a>
+                <button type="button" data-copy="https://www.facebook.com/KaiserHua"
+                        class="copy-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition">
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <!-- Kênh chính chủ 2 -->
+            <div class="rounded-xl bg-slate-900/80 border border-blue-400/35 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Kênh chính chủ 2</p>
+                <p class="text-xs sm:text-sm font-semibold text-white truncate">facebook.com/vinh.ng.461276/</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <a href="https://www.facebook.com/vinh.ng.461276/" target="_blank" rel="noopener noreferrer"
+                   class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold transition shadow-md shadow-blue-950/70">
+                  Mở Facebook 2
+                </a>
+                <button type="button" data-copy="https://www.facebook.com/vinh.ng.461276/"
+                        class="copy-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition">
+                  Copy
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="mt-3.5 text-[11px] text-blue-200/85 font-medium">
+          ⚡ Nhắn trực tiếp 1 trong 2 kênh Facebook chính chủ trên để được phản hồi và lên đơn nhanh nhất.
+        </p>
+        <p class="mt-1.5 text-[11px] text-amber-300 font-bold">
+          👥 Trang web được quản lý với 2 nhân viên
+        </p>
+      </article>
+
+      <!-- 2. ZALO -->
+      <article class="glass-card rounded-2xl border border-sky-400/35 p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-3.5 mb-4">
+            <div class="w-12 h-12 rounded-xl bg-sky-500 flex items-center justify-center shrink-0 shadow-lg shadow-sky-950/70">
+              <span class="text-white font-black text-base tracking-tight">Zalo</span>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-white tracking-wide">ZALO</h2>
+              <p class="text-xs sm:text-sm text-sky-200 font-semibold">MXH giao dịch (Thắc mắc về giao dịch)</p>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-slate-900/80 border border-slate-700/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Số điện thoại giao dịch</p>
+              <p class="text-base sm:text-lg font-black text-white tracking-wide mt-0.5">0399 813 412</p>
+              <p class="text-xs text-sky-200/90 mt-1 font-medium">Hỗ trợ về giao dịch</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="https://zalo.me/0399813412" target="_blank" rel="noopener noreferrer"
+                 class="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold transition">
+                Mở Zalo
+              </a>
+              <button type="button" data-copy="0399813412"
+                      class="copy-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition">
+                Copy SĐT
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="mt-3.5 text-[11px] text-slate-400">
+          Liên hệ Zalo <strong class="text-slate-200">0399 813 412</strong> khi cần giải đáp thắc mắc về giao dịch.
+        </p>
+      </article>
+
+      <!-- 3. TIKTOK -->
+      <article class="glass-card rounded-2xl border border-rose-400/35 p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-3.5 mb-4">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-500 via-fuchsia-600 to-cyan-400 flex items-center justify-center shrink-0 shadow-lg shadow-rose-950/70">
+              <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-white tracking-wide">TIKTOK</h2>
+              <p class="text-xs sm:text-sm text-rose-200 font-semibold">Kênh chính thức</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="rounded-xl bg-slate-900/80 border border-slate-700/80 p-3.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-rose-300">Kênh chính chủ 1</p>
+                <p class="text-xs sm:text-sm font-bold text-white truncate">@chunacaythueroblox</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <a href="https://www.tiktok.com/@chunacaythueroblox" target="_blank" rel="noopener noreferrer"
+                   class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+                  Mở
+                </a>
+                <button type="button" data-copy="@chunacaythueroblox"
+                        class="copy-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition">
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-900/80 border border-slate-700/80 p-3.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-rose-300">Kênh chính chủ 2</p>
+                <p class="text-xs sm:text-sm font-bold text-white truncate">@chunacaythuerobloxreal</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <a href="https://www.tiktok.com/@chunacaythuerobloxreal" target="_blank" rel="noopener noreferrer"
+                   class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+                  Mở
+                </a>
+                <button type="button" data-copy="@chunacaythuerobloxreal"
+                        class="copy-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition">
+                  Copy
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="mt-3.5 text-[11px] text-slate-400">
+          Theo dõi 2 kênh TikTok chính chủ để cập nhật bảng giá, video cày thuê và feedback mới nhất.
+        </p>
+        <p class="mt-1.5 text-[11px] text-amber-300 font-bold">
+          👥 Trang web được quản lý với 2 nhân viên
+        </p>
+      </article>
+
+    </section>
+
+    <!-- PHẦN 2: CHỌN GAME (TRÁI) - CHỌN DỊCH VỤ & TÍNH TIỀN (PHẢI) -->
+    <section aria-label="Bảng chọn game, dịch vụ và tính tiền" class="glass-card rounded-2xl border border-amber-400/35 p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-6 border-b border-slate-800">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-white">🎮 Chọn Game & Dịch Vụ Cày Thuê</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Chọn game bên trái → Tick dịch vụ bên phải → Hệ thống tự động tính tiền & áp dụng ưu đãi giảm giá.
+          </p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold self-start sm:self-auto">
+          7 Game Roblox Hỗ Trợ
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- CỘT TRÁI: DANH SÁCH CHỌN GAME -->
+        <div class="lg:col-span-4 space-y-2.5">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">1. Danh sách game</p>
+          <div id="gameListContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2.5"></div>
+        </div>
+
+        <!-- CỘT PHẢI: CHỌN DỊCH VỤ + TÍNH TIỀN + TÀI KHOẢN + GHI CHÚ -->
+        <div class="lg:col-span-8 space-y-5">
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-orange-400">2. Chọn dịch vụ cần cày</p>
+                <h3 id="selectedGameTitle" class="text-lg sm:text-xl font-black text-white mt-0.5"></h3>
+              </div>
+              <button type="button" id="clearServicesBtn"
+                      class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold transition">
+                Bỏ chọn tất cả
+              </button>
+            </div>
+
+            <!-- Ô chọn số lượng Fragment & Beli riêng cho Blox Fruits (Tùy chỉnh tối đa 1 tỷ) -->
+            <div id="bloxCurrencyBox" class="hidden mb-5 rounded-xl bg-gradient-to-br from-amber-950/45 via-slate-900/90 to-orange-950/40 border border-amber-400/45 p-4 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-extrabold text-amber-300">⚡ Cày Fragment (F) &amp; Beli Blox Fruits (1.000 = 1K VNĐ • Tối thiểu 1.000, bội 1.000, tối đa 1 tỷ)</span>
+                <span class="text-[11px] font-bold text-amber-200 bg-amber-500/20 px-2.5 py-0.5 rounded-full">1.000 • 2.000 • 3.000... (Max 1 tỷ)</span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <!-- 1. Ô Fragment (F) -->
+                <div class="rounded-xl bg-slate-950/75 border border-cyan-400/35 p-3.5 space-y-2">
+                  <div class="flex items-center justify-between text-xs sm:text-sm">
+                    <label for="fragCustomInput" class="font-extrabold text-cyan-300">Fragment (F)</label>
+                    <span id="fragPriceLabel" class="font-black text-amber-300">0K</span>
+                  </div>
+                  <input id="fragCustomInput" type="text" inputmode="text" placeholder="Nhập từ 1.000 trở lên (1000, 2000, 3000...)"
+                         class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-cyan-400 focus:outline-none px-3 py-2 text-xs sm:text-sm font-bold text-white placeholder-slate-500" />
+                  <p class="text-[11px] text-slate-400">
+                    Đang chọn: <span id="fragAmountLabel" class="text-cyan-300 font-bold">0</span> (Từ 1.000, bước 1.000, tối đa 1.000.000.000)
+                  </p>
+                </div>
+
+                <!-- 2. Ô Beli -->
+                <div class="rounded-xl bg-slate-950/75 border border-amber-400/35 p-3.5 space-y-2">
+                  <div class="flex items-center justify-between text-xs sm:text-sm">
+                    <label for="beliCustomInput" class="font-extrabold text-amber-300">Beli</label>
+                    <span id="beliPriceLabel" class="font-black text-amber-300">0K</span>
+                  </div>
+                  <input id="beliCustomInput" type="text" inputmode="text" placeholder="Nhập từ 1.000 trở lên (1000, 2000, 3000...)"
+                         class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs sm:text-sm font-bold text-white placeholder-slate-500" />
+                  <p class="text-[11px] text-slate-400">
+                    Đang chọn: <span id="beliAmountLabel" class="text-amber-300 font-bold">0</span> (Từ 1.000, bước 1.000, tối đa 1.000.000.000)
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Danh sách dịch vụ chia theo từng nhóm như bảng giá -->
+            <div id="servicesContainer" class="space-y-4"></div>
+          </div>
+
+          <!-- BẢNG TÍNH TIỀN + THÔNG TIN ACC + GHI CHÚ + NÚT GỬI -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <!-- Bảng tính tiền -->
+            <div class="md:col-span-5 rounded-2xl bg-slate-950/85 border border-amber-400/35 p-4 flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <p class="text-xs font-extrabold uppercase tracking-wider text-amber-300">3. Tính tiền đơn hàng</p>
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="text-slate-300 font-semibold">Thanh toán:</span>
+                  <div class="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-0.5">
+                    <button type="button" id="payMethodCkBtn" data-pay="ck"
+                            class="pay-method-btn px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950 font-black transition">
+                      Chuyển khoản (Có ưu đãi)
+                    </button>
+                    <button type="button" id="payMethodCardBtn" data-pay="card"
+                            class="pay-method-btn px-2.5 py-1 rounded-md text-slate-300 hover:text-white font-bold transition">
+                      Card (Không ưu đãi)
+                    </button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between text-sm text-slate-300">
+                  <span>Tạm tính:</span>
+                  <span id="subtotalText" class="font-bold text-white">0K</span>
+                </div>
+                <div class="flex items-center justify-between text-sm text-emerald-300">
+                  <span id="discountLabelText">Ưu đãi (0%):</span>
+                  <span id="discountText" class="font-bold">-0K</span>
+                </div>
+                <div class="pt-2.5 border-t border-slate-800 flex items-center justify-between">
+                  <span class="font-extrabold text-white text-base">Thành tiền:</span>
+                  <span id="finalTotalText" class="text-2xl font-black text-amber-300">0K</span>
+                </div>
+                <p id="negotiableNote" class="hidden text-xs text-cyan-300 bg-cyan-950/50 border border-cyan-500/30 rounded-xl px-3 py-2">
+                  💡 Có dịch vụ <strong>Thỏa thuận</strong> trong đơn — shop sẽ báo giá chi tiết khi bạn nhắn tin!
+                </p>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                • Chuyển khoản được ưu đãi giảm giá tự động; thanh toán bằng Card không áp dụng ưu đãi.<br />
+                • Đơn có dịch vụ thỏa thuận sẽ báo giá thêm khi chat.
+              </p>
+            </div>
+
+            <!-- Tài khoản (không bắt buộc + ưu tiên duyệt đơn sớm hơn) + Ghi chú + Nút gửi -->
+            <div class="md:col-span-7 rounded-2xl bg-slate-950/85 border border-slate-800 p-4 space-y-3.5">
+              <div class="rounded-xl bg-slate-900/80 border border-amber-400/30 p-3 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-extrabold text-orange-300">
+                    🔐 Thông tin tài khoản — <span class="text-emerald-300 font-black">HOÀN TOÀN KHÔNG BẮT BUỘC</span>
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black shadow">
+                    ⚡ Ưu tiên để được duyệt đơn sớm hơn
+                  </span>
+                </div>
+                <p class="text-[11px] sm:text-xs text-slate-300 leading-relaxed">
+                  Khách có thể <strong>để trống cả 2 ô</strong> và bấm Copy / Gửi đơn bình thường. Nếu điền sẵn tên tài khoản &amp; mật khẩu, shop sẽ <strong>ưu tiên duyệt đơn sớm hơn</strong> khi lên đơn.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="accountUserInput" type="text" placeholder="Tên tài khoản (không bắt buộc)"
+                       class="w-full rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500" />
+                <div class="relative">
+                  <input id="accountPassInput" type="password" placeholder="Mật khẩu (không bắt buộc)"
+                         class="w-full rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none pl-3 pr-14 py-2 text-xs sm:text-sm text-white placeholder-slate-500" />
+                  <button type="button" id="togglePassBtn"
+                          class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">
+                    Hiện
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label for="customerNoteInput" class="block text-xs font-bold text-slate-300 mb-1.5">
+                  Ghi chú cho shop (không bắt buộc)
+                </label>
+                <textarea id="customerNoteInput" rows="2" placeholder="VD: Cày vùng VN, đang có sẵn vật phẩm, cần cày gấp..."
+                          class="w-full rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500 resize-none"></textarea>
+              </div>
+
+              <!-- 6 Ô THAO TÁC: COPY MẪU ĐƠN, TẢI ẢNH BILL ĐƠN HÀNG (BẮT BUỘC BẢO HÀNH), 2 FB, 2 TIKTOK -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+                <!-- Ô 1: Copy mẫu đơn -->
+                <button type="button" id="copyOrderBtn"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-black transition shadow-md shadow-amber-950/60 flex items-center justify-center gap-1.5">
+                  <span>📋 Copy mẫu đơn</span>
+                </button>
+
+                <!-- Ô 2: Tải ảnh bill đơn hàng (BẮT BUỘC để được shop bảo hành) -->
+                <button type="button" id="openBillModalBtn"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-400/75 text-rose-100 flex flex-col items-center justify-center gap-0.5 transition shadow-md shadow-rose-950/60">
+                  <span class="text-xs sm:text-sm font-extrabold">🖼️ Tải ảnh bill đơn hàng</span>
+                  <span class="text-[10px] font-black text-amber-300">BẮT BUỘC để được shop bảo hành</span>
+                </button>
+
+                <!-- Ô 3: Gửi qua FB 1 -->
+                <a id="sendFb1Link" href="https://www.facebook.com/KaiserHua" target="_blank" rel="noopener noreferrer"
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 shadow-md shadow-blue-950/60">
+                  <span>🔵 Gửi qua FB 1</span>
+                </a>
+
+                <!-- Ô 4: Gửi qua FB 2 -->
+                <a id="sendFb2Link" href="https://www.facebook.com/vinh.ng.461276/" target="_blank" rel="noopener noreferrer"
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 shadow-md shadow-indigo-950/60">
+                  <span>🟣 Gửi qua FB 2</span>
+                </a>
+
+                <!-- Ô 5: Gửi mẫu đơn qua TikTok 1 -->
+                <a id="sendTt1Link" href="https://www.tiktok.com/@chunacaythueroblox" target="_blank" rel="noopener noreferrer"
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-fuchsia-600 hover:from-rose-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 shadow-md shadow-rose-950/60">
+                  <span>🎵 Gửi mẫu đơn TikTok 1</span>
+                </a>
+
+                <!-- Ô 6: Gửi mẫu đơn qua TikTok 2 -->
+                <a id="sendTt2Link" href="https://www.tiktok.com/@chunacaythuerobloxreal" target="_blank" rel="noopener noreferrer"
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-cyan-600 hover:from-pink-500 hover:to-cyan-500 text-white text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 shadow-md shadow-cyan-950/60">
+                  <span>🎵 Gửi mẫu đơn TikTok 2</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 2.5: THẺ & TÀI KHOẢN NGÂN HÀNG -->
+    <section aria-label="Thẻ và tài khoản ngân hàng" class="glass-card rounded-2xl border border-emerald-400/40 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <div>
+          <h2 class="text-xl font-black text-white">💳 Thẻ &amp; Tài Khoản Ngân Hàng</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Chuyển khoản ngân hàng thực hiện qua Facebook hoặc TikTok chính chủ; nạp thẻ hỗ trợ Zing &amp; Garena.
+          </p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-bold self-start sm:self-auto">
+          Chuyển khoản &amp; Thẻ
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Tài khoản ngân hàng: chuyển khoản qua 2 Facebook hoặc 2 TikTok -->
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 flex flex-col justify-between space-y-3">
+          <div class="space-y-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 block">🏦 Tài khoản ngân hàng</span>
+            <p class="text-sm font-extrabold text-white leading-relaxed">
+              Vui lòng nhắn tin <span class="text-blue-400">Facebook</span> hoặc <span class="text-rose-400">TikTok</span> chính chủ của shop để nhận thông tin chuyển khoản ngân hàng.
+            </p>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              • Shop gửi STK trực tiếp khi xác nhận đơn để đảm bảo an toàn, tránh giả mạo.<br />
+              • Nhớ tải ảnh bill đơn hàng gửi kèm để được bảo hành.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <a href="https://www.facebook.com/KaiserHua" target="_blank" rel="noopener noreferrer"
+               class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">
+              FB 1 chuyển khoản
+            </a>
+            <a href="https://www.facebook.com/vinh.ng.461276/" target="_blank" rel="noopener noreferrer"
+               class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+              FB 2 chuyển khoản
+            </a>
+            <a href="https://www.tiktok.com/@chunacaythueroblox" target="_blank" rel="noopener noreferrer"
+               class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+              TikTok 1 chuyển khoản
+            </a>
+            <a href="https://www.tiktok.com/@chunacaythuerobloxreal" target="_blank" rel="noopener noreferrer"
+               class="px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold transition">
+              TikTok 2 chuyển khoản
+            </a>
+          </div>
+        </div>
+
+        <!-- Thẻ thanh toán / Thẻ game -->
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🎫 Thẻ hỗ trợ (Zing &amp; Garena)</span>
+            <button type="button" id="copyCardBtn" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+              Copy thông tin thẻ
+            </button>
+          </div>
+          <div class="text-xs">
+            <label for="cardInfoInput" class="text-slate-400 block mb-1">Loại thẻ &amp; ghi chú nạp thẻ</label>
+            <input id="cardInfoInput" type="text" value="Thẻ Zing / Thẻ Garena (Nhắn FB/Zalo trước khi nạp)"
+                   class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none px-2.5 py-1.5 text-white font-semibold" />
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            • Nhớ ghi rõ nội dung đơn hàng khi chuyển khoản hoặc gửi mã + serial thẻ cho shop.<br />
+            • Tải ảnh đơn hàng ở trên để gửi kèm bảo hành đầy đủ.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 3: CẢNH BÁO AN TOÀN -->
+    <section class="glass-card rounded-2xl border border-amber-500/45 bg-amber-950/25 p-4 sm:p-5 text-center space-y-2">
+      <p class="text-xs sm:text-sm font-extrabold text-amber-300">
+        ⚠️ LƯU Ý: CHỈ GIAO DỊCH QUA CÁC KÊNH CHÍNH CHỦ TRÊN - TRÁNH MẠO DANH & LỪA ĐẢO!
+      </p>
+      <p class="text-xs text-slate-300 font-medium">
+        Nhận cả 2 vùng VN và QT • Không nhận tài khoản bị giới hạn thời gian • Bảo mật tuyệt đối
+      </p>
+      <p class="text-xs sm:text-sm font-extrabold text-rose-300">
+        🔒 NHỚ TẮT BẢO MẬT 2 BƯỚC (2FA) TRƯỚC KHI GIAO TÀI KHOẢN ĐỂ SHOP CÀY NHANH CHÓNG!
+      </p>
+      <p class="text-xs sm:text-sm font-black text-emerald-300">
+        💳 SHOP CHỈ NHẬN CHUYỂN KHOẢN VÀ CARD ZING VỚI GARENA!
+      </p>
+    </section>
+
+  </main>
+
+  <!-- CHÂN TRANG -->
+  <footer class="relative z-10 max-w-6xl w-full mx-auto px-4 py-6 mt-4 text-center text-xs text-slate-400 border-t border-slate-800/80">
+    <p class="font-bold text-slate-200">CÀY THUÊ CHUNA — Được sở hữu bởi VINA</p>
+    <p class="mt-1">🛡️ Uy Tín • ⚡ Nhanh Chóng • 🤝 Bảo Mật</p>
+  </footer>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div id="toastBox"
+       class="fixed bottom-5 right-5 z-[70] pointer-events-none opacity-0 translate-y-3 transition-all duration-200 px-4 py-3 rounded-xl bg-slate-900/95 border border-amber-400/60 text-amber-200 text-xs sm:text-sm font-bold shadow-2xl">
+    Đã sao chép!
+  </div>
+
+  <!-- MODAL XEM ẢNH BILL LỚN GẦN FULL MÀN HÌNH -->
+  <div id="billPreviewModal" class="hidden fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+    <div class="w-full max-w-5xl max-h-[94vh] overflow-y-auto rounded-2xl bg-slate-950 border border-amber-400/50 p-4 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base sm:text-xl font-black text-amber-300">🧾 Kiểm Tra Ảnh Bill Đơn Hàng</h3>
+          <p class="text-xs text-slate-300 mt-0.5">Kiểm tra kỹ thông tin bill trước khi bấm <strong>Tạo ảnh</strong> (Bắt buộc gửi kèm cho shop để bảo hành).</p>
+        </div>
+        <button type="button" id="closeBillModalBtn"
+                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-extrabold">
+          Đóng ✕
+        </button>
+      </div>
+
+      <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2 sm:p-3 flex items-center justify-center">
+        <canvas id="billCanvas" class="w-full max-w-4xl h-auto rounded-lg border border-amber-400/40 bg-slate-950 shadow-xl"></canvas>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+        <button type="button" id="createBillImageBtn"
+                class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg transition">
+          ✨ Tạo ảnh
+        </button>
+      </div>
+
+      <!-- BẢNG THÔNG BÁO XÁC NHẬN TẢI ẢNH + 3 NÚT THIẾT BỊ -->
+      <div id="downloadConfirmBox" class="hidden rounded-2xl bg-amber-950/35 border border-amber-400/60 p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-black text-amber-300">⚠️ Xác nhận tải ảnh?</p>
+            <p class="text-xs text-slate-200 mt-0.5">Chọn đúng loại thiết bị bạn đang sử dụng để tải ảnh bill đơn hàng về máy:</p>
+          </div>
+          <button type="button" id="cancelDownloadConfirmBtn"
+                  class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold self-start sm:self-auto">
+            Hủy
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button type="button" id="dlIosBtn"
+                  class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-amber-400 hover:text-slate-950 border border-amber-400/60 text-xs font-black text-amber-200 transition">
+            🍎 Tải ảnh cho iOS
+          </button>
+          <button type="button" id="dlAndroidBtn"
+                  class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-400 hover:text-slate-950 border border-emerald-400/60 text-xs font-black text-emerald-200 transition">
+            🤖 Tải ảnh cho Android
+          </button>
+          <button type="button" id="dlPcBtn"
+                  class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-cyan-400 hover:text-slate-950 border border-cyan-400/60 text-xs font-black text-cyan-200 transition">
+            💻 Tải ảnh cho máy tính
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       DỮ LIỆU 7 GAME & BẢNG GIÁ DỊCH VỤ
+       ============================================================ */
+    const GAMES_DATA = [
+      {
+        id: 'blox-fruits',
+        name: 'Blox Fruits',
+        badge: 'Hot nhất',
+        isBlox: true,
+        groups: [
+          {
+            title: '📈 Cày Level',
+            services: [
+              { id: 'bf-lv-1-700', name: 'Lv 1 - 700', price: 20 },
+              { id: 'bf-lv-700-1500', name: 'Lv 700 - 1500', price: 25 },
+              { id: 'bf-lv-1500-max', name: 'Lv 1500 - Max', price: 30 },
+              { id: 'bf-lv-full', name: 'Full 1 - Max (Cày Siêu Tốc)', price: 50 }
+            ]
+          },
+          {
+            title: '⚔️ Cày Mastery',
+            services: [
+              { id: 'bf-mast-300', name: '1 - 300', price: 20 },
+              { id: 'bf-mast-600', name: '300 - 600', price: 30 },
+              { id: 'bf-mast-1-600', name: '1 - 600', price: 35 },
+              { id: 'bf-mast-gs', name: 'Mastery Kiếm / Súng', price: 25 },
+              { id: 'bf-mast-fruit', name: 'Mastery Fruit', price: 30 }
+            ]
+          },
+          {
+            title: '🥊 Lấy Võ / Melee',
+            services: [
+              { id: 'bf-melee-v2', name: 'All Melee V2', price: 25 },
+              { id: 'bf-godhuman', name: 'Godhuman', price: 35 },
+              { id: 'bf-sanguine', name: 'Sanguine Art', price: 50 },
+              { id: 'bf-superhuman', name: 'Superhuman', price: 25 },
+              { id: 'bf-dragon-v2', name: 'Võ Rồng V2', price: 25 }
+            ]
+          },
+          {
+            title: '🗡️ Lấy Vũ Khí',
+            services: [
+              { id: 'bf-yama-tushita', name: 'Yama / Tushita', price: 25 },
+              { id: 'bf-cdk', name: 'CDK (Song Kiếm)', price: 35 },
+              { id: 'bf-ttk', name: 'True Triple Katana', price: 40 },
+              { id: 'bf-soul-guitar', name: 'Soul Guitar', price: 30 },
+              { id: 'bf-shark-anchor', name: 'Shark Anchor', price: 40 },
+              { id: 'bf-trident-scythe', name: 'Đinh Ba Gai / Lưỡi Hái', price: 25 }
+            ]
+          },
+          {
+            title: '👹 Lấy Tộc & V4',
+            services: [
+              { id: 'bf-race-ghoul-cyborg', name: 'Tộc Quỷ / Cyborg', price: 30 },
+              { id: 'bf-race-v1-v3', name: 'Up Tộc V1 - V3', price: 25 },
+              { id: 'bf-race-v4', name: 'Up Tộc V4 Full Gear', price: 50 },
+              { id: 'bf-mirage-lever', name: 'Đảo Bí Ẩn / Gạt Cần', price: 25 }
+            ]
+          },
+          {
+            title: '🐉 Draco & Dịch Vụ Khác',
+            services: [
+              { id: 'bf-draco-full', name: 'Full Đai / Kiếm / Súng Rồng', price: 40 },
+              { id: 'bf-boss-rip-dough', name: 'Đánh Rip Indra / Dough King', price: 20 },
+              { id: 'bf-mirror', name: 'Mảnh Gương', price: 20 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'blue-lock',
+        name: 'Blue Lock: Rivals',
+        badge: 'Đấu hạng',
+        isBlox: false,
+        groups: [
+          {
+            title: '⚽ Cày Level / Exp',
+            services: [
+              { id: 'bl-lv-1-50', name: 'Lv 1 - 50', price: 25 },
+              { id: 'bl-lv-50-100', name: 'Lv 50 - 100', price: 35 },
+              { id: 'bl-lv-100-max', name: 'Lv 100 - Max', price: 45 },
+              { id: 'bl-exp-fast', name: 'Cày Exp Siêu Tốc', price: 30 },
+              { id: 'bl-lv-full-neg', name: 'Gói Full Max Level', price: null }
+            ]
+          },
+          {
+            title: '💵 Cày Tiền / Cash',
+            services: [
+              { id: 'bl-cash-10k', name: '10.000 Cash', price: 25 },
+              { id: 'bl-cash-50k', name: '50.000 Cash', price: 35 },
+              { id: 'bl-cash-100k', name: '100.000 Cash', price: 50 },
+              { id: 'bl-cash-hr', name: 'Farm Cash Theo Giờ', price: 25 },
+              { id: 'bl-cash-big-neg', name: 'Gói Cày Triệu Cash', price: null }
+            ]
+          },
+          {
+            title: '🔥 Mở Khóa Style / Flow',
+            services: [
+              { id: 'bl-style-base', name: 'Mở Khóa Style Cơ Bản', price: 30 },
+              { id: 'bl-style-rare', name: 'Săn Style Hiếm / Rare', price: 40 },
+              { id: 'bl-flow-master', name: 'Cày Master Flow', price: 45 },
+              { id: 'bl-skill-unlock', name: 'Mở Khóa Kỹ Năng / Skill', price: 35 }
+            ]
+          },
+          {
+            title: '🏆 Cày Rank / Đấu Hạng',
+            services: [
+              { id: 'bl-rank-bg', name: 'Rank Đồng - Bạc', price: 25 },
+              { id: 'bl-rank-gp', name: 'Lên Vàng - Bạch Kim', price: 35 },
+              { id: 'bl-rank-dia', name: 'Cày Lên Kim Cương', price: 45 },
+              { id: 'bl-rank-pro', name: 'Đạt Rank Cao Thủ / Rivals', price: 60 },
+              { id: 'bl-winstreak', name: 'Cày Chuỗi Thắng', price: 30 }
+            ]
+          },
+          {
+            title: '📅 Cày Nhiệm Vụ / Event',
+            services: [
+              { id: 'bl-q-daily', name: 'Nhiệm Vụ Hàng Ngày', price: 25 },
+              { id: 'bl-q-weekly', name: 'Nhiệm Vụ Tuần', price: 35 },
+              { id: 'bl-event-limit', name: 'Cày Event Giới Hạn', price: 45 },
+              { id: 'bl-event-item', name: 'Săn Vật Phẩm Event', price: 40 },
+              { id: 'bl-event-full', name: 'Trọn Gói Event Mùa Giải', price: 55 }
+            ]
+          },
+          {
+            title: '🎮 Dịch Vụ Khác',
+            services: [
+              { id: 'bl-afk-247', name: 'Treo Máy AFK 24/7 (1 Ngày)', price: 25 },
+              { id: 'bl-stats', name: 'Farm Chỉ Số / Stats', price: 30 },
+              { id: 'bl-custom-neg', name: 'Cày Thuê Theo Yêu Cầu', price: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'tsb',
+        name: 'The Strongest Battlegrounds',
+        badge: 'PvP / Kill',
+        isBlox: false,
+        groups: [
+          {
+            title: '⚔️ Cày Kill / Hạ Gục',
+            services: [
+              { id: 'tsb-k-500', name: '500 Kills', price: 35 },
+              { id: 'tsb-k-1000', name: '1.000 Kills', price: 45 },
+              { id: 'tsb-k-2500', name: '2.500 Kills', price: 70 },
+              { id: 'tsb-k-5000', name: '5.000 Kills', price: 110 },
+              { id: 'tsb-k-neg', name: 'Farm Kill Theo Yêu Cầu', price: null }
+            ]
+          },
+          {
+            title: '🏆 Cày Rank / Đấu Hạng',
+            services: [
+              { id: 'tsb-rank-mid', name: 'Rank Thấp - Trung', price: 40 },
+              { id: 'tsb-rank-high', name: 'Lên Rank Cao', price: 55 },
+              { id: 'tsb-streak', name: 'Cày Thắng Liên Tiếp', price: 45 },
+              { id: 'tsb-protect', name: 'Bảo Toàn Rank', price: 40 }
+            ]
+          },
+          {
+            title: '🏅 Danh Hiệu / Title',
+            services: [
+              { id: 'tsb-title-base', name: 'Mở Khóa Title Cơ Bản', price: 35 },
+              { id: 'tsb-title-rare', name: 'Title Hiếm / Khó', price: 50 },
+              { id: 'tsb-achieve', name: 'Cày Thành Tựu', price: 40 },
+              { id: 'tsb-badge', name: 'Săn Badge Sự Kiện', price: 45 }
+            ]
+          },
+          {
+            title: '🗡️ Combo & Skill',
+            services: [
+              { id: 'tsb-full-skill', name: 'Mở Khóa Full Skill', price: 40 },
+              { id: 'tsb-master-char', name: 'Thành Thạo Nhân Vật', price: 45 },
+              { id: 'tsb-combo', name: 'Luyện Combo Cơ Bản', price: 40 },
+              { id: 'tsb-build', name: 'Test & Build Nhân Vật', price: 35 }
+            ]
+          },
+          {
+            title: '👹 Đánh Boss / Săn Server',
+            services: [
+              { id: 'tsb-boss-event', name: 'Săn Boss Sự Kiện', price: 45 },
+              { id: 'tsb-boss-item', name: 'Farm Vật Phẩm Boss', price: 50 },
+              { id: 'tsb-wipe-pvp', name: 'Dọn Server / PvP', price: 40 },
+              { id: 'tsb-team-carry', name: 'Hỗ Trợ Đánh Nhóm', price: 35 }
+            ]
+          },
+          {
+            title: '🎮 Dịch Vụ Khác',
+            services: [
+              { id: 'tsb-daily', name: 'Cày Nhiệm Vụ Ngày', price: 35 },
+              { id: 'tsb-afk', name: 'Treo Máy AFK 24/7 (1 Ngày)', price: 25 },
+              { id: 'tsb-custom-neg', name: 'Cày Thuê Theo Yêu Cầu', price: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'jjs',
+        name: 'Jujutsu Shenanigans',
+        badge: 'Combo & Kill',
+        isBlox: false,
+        groups: [
+          {
+            title: '⚔️ Cày Kill / Hạ Gục',
+            services: [
+              { id: 'jjs-k-500', name: '500 Kills', price: 25 },
+              { id: 'jjs-k-1000', name: '1.000 Kills', price: 35 },
+              { id: 'jjs-k-2500', name: '2.500 Kills', price: 60 },
+              { id: 'jjs-k-5000', name: '5.000 Kills', price: 100 },
+              { id: 'jjs-k-neg', name: 'Farm Kill Theo Yêu Cầu', price: null }
+            ]
+          },
+          {
+            title: '💵 Cày Tiền / Cash',
+            services: [
+              { id: 'jjs-c-5k', name: '5.000 Cash', price: 25 },
+              { id: 'jjs-c-15k', name: '15.000 Cash', price: 40 },
+              { id: 'jjs-c-30k', name: '30.000 Cash', price: 60 },
+              { id: 'jjs-c-hr', name: 'Farm Cash Theo Giờ', price: 25 },
+              { id: 'jjs-c-big-neg', name: 'Gói Cày Cash Lớn', price: null }
+            ]
+          },
+          {
+            title: '✨ Mở Khóa Emote & Item',
+            services: [
+              { id: 'jjs-em-base', name: 'Mở Khóa Emote Cơ Bản', price: 25 },
+              { id: 'jjs-em-rare', name: 'Săn Emote Hiếm / Kill Sound', price: 35 },
+              { id: 'jjs-cosmetic', name: 'Mở Khóa Trang Phục / Phụ Kiện', price: 30 },
+              { id: 'jjs-em-full', name: 'Full Emote & Item', price: 60 }
+            ]
+          },
+          {
+            title: '🥊 Luyện Combo & Nhân Vật',
+            services: [
+              { id: 'jjs-master', name: 'Thành Thạo Nhân Vật', price: 35 },
+              { id: 'jjs-combo', name: 'Luyện Combo Cơ Bản', price: 30 },
+              { id: 'jjs-awk', name: 'Mở Khóa Awakening / Skill', price: 30 },
+              { id: 'jjs-build', name: 'Test & Build Nhân Vật', price: 25 }
+            ]
+          },
+          {
+            title: '🏆 Cày Rank / Đấu Hạng',
+            services: [
+              { id: 'jjs-rk-mid', name: 'Rank Thấp - Trung', price: 30 },
+              { id: 'jjs-rk-high', name: 'Lên Rank Cao', price: 45 },
+              { id: 'jjs-streak', name: 'Cày Chuỗi Thắng', price: 35 },
+              { id: 'jjs-pvp', name: 'Dọn Server / PvP', price: 30 }
+            ]
+          },
+          {
+            title: '🎮 Dịch Vụ Khác',
+            services: [
+              { id: 'jjs-daily', name: 'Cày Nhiệm Vụ Ngày', price: 25 },
+              { id: 'jjs-afk', name: 'Treo Máy AFK 24/7 (1 Ngày)', price: 25 },
+              { id: 'jjs-custom-neg', name: 'Cày Thuê Theo Yêu Cầu', price: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'king-legacy',
+        name: 'King Legacy',
+        badge: 'Level & Boss',
+        isBlox: false,
+        groups: [
+          {
+            title: '👑 Cày Level / Exp Max',
+            services: [
+              { id: 'kl-lv-1500', name: 'Lv 1 - 1500', price: 25 },
+              { id: 'kl-lv-3000', name: 'Lv 1500 - 3000', price: 35 },
+              { id: 'kl-lv-max', name: 'Lv 3000 - Max (4400)', price: 45 },
+              { id: 'kl-lv-fast', name: 'Cày Level Siêu Tốc', price: 50 },
+              { id: 'kl-exp-neg', name: 'Farm Exp Theo Yêu Cầu', price: null }
+            ]
+          },
+          {
+            title: '⚔️ Lấy Kiếm & Phụ Kiện',
+            services: [
+              { id: 'kl-acc', name: 'Săn Kiếm / Accessories', price: 30 },
+              { id: 'kl-muramasa', name: 'Lấy Muramasa / Authentic', price: 40 },
+              { id: 'kl-katanas', name: 'Lấy Katanas / Night Blade', price: 45 },
+              { id: 'kl-rare-acc', name: 'Săn Đồ Phụ Kiện Hiếm', price: 35 },
+              { id: 'kl-full-sword', name: 'Full Combo Kiếm & Phụ Kiện', price: 55 }
+            ]
+          },
+          {
+            title: '🍏 Thức Tỉnh Trái / Awakening',
+            services: [
+              { id: 'kl-awk', name: 'Thức Tỉnh Trái Ác Quỷ', price: 35 },
+              { id: 'kl-awk-v2', name: 'Full Awakening (V2)', price: 60 },
+              { id: 'kl-dungeon', name: 'Đi Dungeon / Raid Trái', price: 30 },
+              { id: 'kl-rare-fruit', name: 'Săn Trái Ác Quỷ Hiếm', price: 40 }
+            ]
+          },
+          {
+            title: '🐉 Đánh Sea King / Hydra',
+            services: [
+              { id: 'kl-seaking', name: 'Đánh Sea King', price: 30 },
+              { id: 'kl-hydra', name: 'Săn Hydra Boss', price: 35 },
+              { id: 'kl-seaking-chest', name: 'Farm Rương Sea King', price: 40 },
+              { id: 'kl-world-boss', name: 'Đánh Boss Thế Giới', price: 30 }
+            ]
+          },
+          {
+            title: '💎 Cày Gem & Beli',
+            services: [
+              { id: 'kl-gem-100', name: '100 Gems', price: 25 },
+              { id: 'kl-gem-500', name: '500 Gems', price: 45 },
+              { id: 'kl-beli-10m', name: '10M Beli', price: 25 },
+              { id: 'kl-beli-50m', name: '50M Beli', price: 45 },
+              { id: 'kl-gem-beli', name: 'Gói Cày Gem + Beli', price: 50 }
+            ]
+          },
+          {
+            title: '🎮 Dịch Vụ Khác',
+            services: [
+              { id: 'kl-daily', name: 'Cày Nhiệm Vụ Ngày', price: 25 },
+              { id: 'kl-afk', name: 'Treo Máy AFK 24/7 (1 Ngày)', price: 25 },
+              { id: 'kl-custom-neg', name: 'Cày Thuê Theo Yêu Cầu', price: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'anime-defenders',
+        name: 'Anime Defenders',
+        badge: 'Gems & Evo',
+        isBlox: false,
+        groups: [
+          {
+            title: '💎 Cày Gems / Đá Quý',
+            services: [
+              { id: 'ad-gem-10k', name: '10.000 Gems', price: 35 },
+              { id: 'ad-gem-50k', name: '50.000 Gems', price: 55 },
+              { id: 'ad-gem-100k', name: '100.000 Gems', price: 80 },
+              { id: 'ad-gem-neg', name: 'Farm Gems Theo Yêu Cầu', price: null }
+            ]
+          },
+          {
+            title: '📖 Đi Story / Infinite',
+            services: [
+              { id: 'ad-story', name: 'Full Story Mode', price: 45 },
+              { id: 'ad-inf', name: 'Cày Wave Infinite', price: 40 },
+              { id: 'ad-trait', name: 'Cày Trait Reroll', price: 45 },
+              { id: 'ad-rift', name: 'Cày Star Rift', price: 40 }
+            ]
+          },
+          {
+            title: '⭐ Cày Level Unit',
+            services: [
+              { id: 'ad-unit-50', name: 'Lv 1 - 50', price: 35 },
+              { id: 'ad-unit-max', name: 'Lv 50 - Max', price: 45 },
+              { id: 'ad-unit-full', name: 'Full Max Level Unit', price: 55 },
+              { id: 'ad-exp-acc', name: 'Cày EXP Account', price: 40 }
+            ]
+          },
+          {
+            title: '🪽 Tiến Hóa / Evo Unit',
+            services: [
+              { id: 'ad-evo-mat', name: 'Farm Nguyên Liệu Evo', price: 45 },
+              { id: 'ad-evo-mythic', name: 'Full Evo Mythic', price: 55 },
+              { id: 'ad-evo-secret', name: 'Full Evo Secret', price: 70 },
+              { id: 'ad-stats', name: 'Cày Chỉ Số / Stats', price: 45 }
+            ]
+          },
+          {
+            title: '🌀 Đánh Portal / Raid',
+            services: [
+              { id: 'ad-portal', name: 'Săn Portal Secret', price: 55 },
+              { id: 'ad-raid', name: 'Đánh Raid Boss', price: 45 },
+              { id: 'ad-challenge', name: 'Cày Challenge', price: 40 },
+              { id: 'ad-limit-unit', name: 'Săn Unit Giới Hạn', price: 60 }
+            ]
+          },
+          {
+            title: '🎮 Dịch Vụ Khác',
+            services: [
+              { id: 'ad-daily', name: 'Cày Nhiệm Vụ Ngày', price: 35 },
+              { id: 'ad-afk', name: 'Treo Máy AFK 24/7 (1 Ngày)', price: 25 },
+              { id: 'ad-custom-neg', name: 'Cày Thuê Theo Yêu Cầu', price: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'fisch',
+        name: 'Fisch',
+        badge: 'Câu Cá & C$',
+        isBlox: false,
+        groups: [
+          {
+            title: '🎣 Cày Level / Exp',
+            services: [
+              { id: 'fi-lv-100', name: 'Lv 1 - 100', price: 35 },
+              { id: 'fi-lv-300', name: 'Lv 100 - 300', price: 45 },
+              { id: 'fi-lv-500', name: 'Lv 300 - 500', price: 55 },
+              { id: 'fi-lv-max', name: 'Full Max Level', price: 70 }
+            ]
+          },
+          {
+            title: '💵 Cày Tiền / C$',
+            services: [
+              { id: 'fi-c-100k', name: '100K C$', price: 35 },
+              { id: 'fi-c-500k', name: '500K C$', price: 45 },
+              { id: 'fi-c-1m', name: '1M C$', price: 55 },
+              { id: 'fi-c-5m', name: '5M C$', price: 80 }
+            ]
+          },
+          {
+            title: '🪝 Mở Khóa Cần Câu',
+            services: [
+              { id: 'fi-rod-trident', name: 'Trident Rod', price: 40 },
+              { id: 'fi-rod-depths', name: 'Rod of the Depths', price: 55 },
+              { id: 'fi-rod-heaven', name: "Heaven's Rod", price: 65 },
+              { id: 'fi-rod-nolife', name: 'No-Life Rod', price: 70 }
+            ]
+          },
+          {
+            title: '🐟 Bắt Cá Hiếm / Mythical',
+            services: [
+              { id: 'fi-mega-kraken', name: 'Megalodon / Kraken', price: 45 },
+              { id: 'fi-secret-exotic', name: 'Cá Secret / Exotic', price: 50 },
+              { id: 'fi-bestiary', name: 'Full Bestiary Vùng', price: 55 },
+              { id: 'fi-mutation', name: 'Săn Cá Đột Biến', price: 40 }
+            ]
+          },
+          {
+            title: '✨ Enchant & Vật Phẩm',
+            services: [
+              { id: 'fi-enchant', name: 'Enchant Cần Theo Yêu Cầu', price: 40 },
+              { id: 'fi-relic', name: 'Săn Relic / Đá Cường Hóa', price: 35 },
+              { id: 'fi-secret-zone', name: 'Mở Khóa Vùng Bí Mật', price: 40 },
+              { id: 'fi-aurora', name: 'Cày Aurora Totem', price: 45 }
+            ]
+          },
+          {
+            title: '🎮 Dịch Vụ Khác',
+            services: [
+              { id: 'fi-quests', name: 'Làm Nhiệm Vụ / Quests', price: 35 },
+              { id: 'fi-afk', name: 'Treo Máy AFK Câu Cá (1 Ngày)', price: 25 },
+              { id: 'fi-custom-neg', name: 'Cày Thuê Theo Yêu Cầu', price: null }
+            ]
+          }
+        ]
+      }
+    ];
+
+    function getAllGameServices(game) {
+      return (game && Array.isArray(game.groups))
+        ? game.groups.flatMap(grp => grp.services || [])
+        : [];
+    }
+
+    /* ============================================================
+       TRẠNG THÁI & TÍNH TIỀN
+       ============================================================ */
+    let activeGameId = GAMES_DATA[0].id;
+    const selectedServiceIds = new Set();
+    const MAX_BLOX_AMOUNT = 1000000000; // Tối đa 1 tỷ
+    const MIN_BLOX_STEP = 1000; // Tối thiểu 1.000 và luôn là bội của 1.000
+    let bloxFragmentAmount = 0; // Số lượng F thực tế (tối đa 1 tỷ)
+    let bloxBeliAmount = 0;     // Số lượng Beli thực tế (tối đa 1 tỷ)
+    let paymentMethod = 'ck';   // 'ck' = chuyển khoản (có ưu đãi), 'card' = thẻ (không ưu đãi)
+
+    function parseBloxAmount(rawValue) {
+      if (rawValue === null || rawValue === undefined) return 0;
+      let str = String(rawValue).trim().toLowerCase().replace(/\s+/g, '');
+      if (!str) return 0;
+
+      let multiplier = 1;
+      if (str.endsWith('tỷ') || str.endsWith('ty') || str.endsWith('b')) {
+        multiplier = 1000000000;
+        str = str.replace(/(tỷ|ty|b)$/i, '');
+      } else if (str.endsWith('m') || str.endsWith('tr') || str.endsWith('triệu')) {
+        multiplier = 1000000;
+        str = str.replace(/(triệu|tr|m)$/i, '');
+      } else if (str.endsWith('k')) {
+        multiplier = 1000;
+        str = str.replace(/k$/i, '');
+      }
+
+      if (multiplier > 1) {
+        str = str.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+      } else {
+        str = str.replace(/[.,\s]/g, '').replace(/[^0-9]/g, '');
+      }
+
+      const num = parseFloat(str);
+      if (Number.isNaN(num) || num <= 0) return 0;
+
+      let total = Math.round((num * multiplier) / MIN_BLOX_STEP) * MIN_BLOX_STEP;
+      if (total < MIN_BLOX_STEP) {
+        total = MIN_BLOX_STEP;
+      }
+      return Math.min(MAX_BLOX_AMOUNT, Math.max(0, total));
+    }
+
+    function formatAmountDisplay(amount) {
+      return Number(amount || 0).toLocaleString('vi-VN');
+    }
+
+    function calcBloxPriceK(amount) {
+      return Math.round(Number(amount || 0) / 1000);
+    }
+
+    function getDiscountRate(subtotalK) {
+      if (subtotalK >= 501) return 0.50;
+      if (subtotalK >= 100) return 0.30;
+      if (subtotalK >= 50) return 0.20;
+      if (subtotalK >= 20) return 0.10;
+      return 0;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastBox');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2100);
+    }
+
+    function copyTextToClipboard(text) {
+      if (!text) return false;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+        if (ok) {
+          showToast('Đã copy mẫu đơn vào bộ nhớ tạm!');
+        } else {
+          showToast('Không thể copy tự động, hãy sao chép thủ công!');
+        }
+      } catch (e) {
+        showToast('Không thể copy tự động, hãy sao chép thủ công!');
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function bindSendChannelLink(linkId, channelLabel) {
+      const el = document.getElementById(linkId);
+      if (!el) return;
+      el.addEventListener('click', () => {
+        try {
+          copyTextToClipboard(buildOrderSummaryText());
+          showToast(`Đã copy mẫu đơn — đang mở ${channelLabel} (nhớ gửi kèm ảnh đơn hàng để được bảo hành)!`);
+        } catch (err) {
+          // Vẫn mở link bình thường
+        }
+      });
+    }
+
+    function getActiveGame() {
+      return GAMES_DATA.find(g => g.id === activeGameId) || GAMES_DATA[0];
+    }
+
+    function renderGameList() {
+      const container = document.getElementById('gameListContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      GAMES_DATA.forEach(game => {
+        const isActive = game.id === activeGameId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? 'w-full text-left px-4 py-3 rounded-xl bg-gradient-to-r from-orange-600/90 to-amber-500/85 border border-amber-200 text-white font-extrabold text-xs sm:text-sm flex items-center justify-between gap-2 shadow-lg shadow-orange-950/60'
+          : 'w-full text-left px-4 py-3 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 text-slate-200 font-bold text-xs sm:text-sm flex items-center justify-between gap-2 transition';
+
+        btn.innerHTML = `
+          <span class="truncate">${game.name}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${isActive ? 'bg-slate-950/60 text-amber-200' : 'bg-slate-800 text-amber-300'}">${game.badge}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          activeGameId = game.id;
+          renderGameList();
+          renderServices(game);
+          updateTotal();
+        });
+
+        container.appendChild(btn);
+      });
+    }
+
+    function renderServices(game) {
+      const titleEl = document.getElementById('selectedGameTitle');
+      const bloxBox = document.getElementById('bloxCurrencyBox');
+      const container = document.getElementById('servicesContainer');
+      if (!titleEl || !container) return;
+
+      titleEl.textContent = game.name;
+      if (bloxBox) {
+        bloxBox.classList.toggle('hidden', !game.isBlox);
+      }
+
+      container.innerHTML = '';
+      (game.groups || []).forEach(group => {
+        const groupCard = document.createElement('div');
+        groupCard.className = 'rounded-xl bg-slate-900/70 border border-amber-500/25 p-3.5 space-y-2.5';
+
+        const groupHeader = document.createElement('div');
+        groupHeader.className = 'flex items-center justify-between pb-1.5 border-b border-slate-800/90';
+        groupHeader.innerHTML = `<h4 class="text-xs sm:text-sm font-extrabold text-amber-300 tracking-wide">${group.title}</h4>`;
+        groupCard.appendChild(groupHeader);
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-2';
+
+        (group.services || []).forEach(srv => {
+          const checked = selectedServiceIds.has(srv.id);
+          const label = document.createElement('label');
+          label.className = checked
+            ? 'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-orange-950/50 border border-amber-400/85 cursor-pointer transition'
+            : 'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800/90 cursor-pointer transition';
+
+          const priceText = srv.price === null
+            ? '<span class="text-xs font-extrabold text-cyan-300 shrink-0">Thỏa thuận</span>'
+            : `<span class="text-xs sm:text-sm font-black text-amber-300 shrink-0">${srv.price}K</span>`;
+
+          label.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" ${checked ? 'checked' : ''} class="w-4 h-4 accent-amber-500 rounded shrink-0" />
+              <span class="text-xs sm:text-sm font-semibold text-slate-100 truncate">${srv.name}</span>
+            </div>
+            ${priceText}
+          `;
+
+          const checkbox = label.querySelector('input[type="checkbox"]');
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+              selectedServiceIds.add(srv.id);
+            } else {
+              selectedServiceIds.delete(srv.id);
+            }
+            renderServices(game);
+            updateTotal();
+          });
+
+          grid.appendChild(label);
+        });
+
+        groupCard.appendChild(grid);
+        container.appendChild(groupCard);
+      });
+    }
+
+    function syncBloxSliders() {
+      const fragAmountLabel = document.getElementById('fragAmountLabel');
+      const fragPriceLabel = document.getElementById('fragPriceLabel');
+      const beliAmountLabel = document.getElementById('beliAmountLabel');
+      const beliPriceLabel = document.getElementById('beliPriceLabel');
+
+      const fragPriceK = calcBloxPriceK(bloxFragmentAmount);
+      const beliPriceK = calcBloxPriceK(bloxBeliAmount);
+
+      if (fragAmountLabel) fragAmountLabel.textContent = formatAmountDisplay(bloxFragmentAmount);
+      if (fragPriceLabel) fragPriceLabel.textContent = `${formatAmountDisplay(fragPriceK)}K`;
+      if (beliAmountLabel) beliAmountLabel.textContent = formatAmountDisplay(bloxBeliAmount);
+      if (beliPriceLabel) beliPriceLabel.textContent = `${formatAmountDisplay(beliPriceK)}K`;
+    }
+
+    function updateTotal() {
+      const game = getActiveGame();
+      let subtotalK = 0;
+      let hasNegotiable = false;
+
+      if (game.isBlox) {
+        subtotalK += calcBloxPriceK(bloxFragmentAmount) + calcBloxPriceK(bloxBeliAmount);
+      }
+
+      GAMES_DATA.forEach(g => {
+        getAllGameServices(g).forEach(srv => {
+          if (selectedServiceIds.has(srv.id)) {
+            if (srv.price === null) {
+              hasNegotiable = true;
+            } else {
+              subtotalK += srv.price;
+            }
+          }
+        });
+      });
+
+      const rate = paymentMethod === 'ck' ? getDiscountRate(subtotalK) : 0;
+      const discountK = Math.round(subtotalK * rate);
+      const finalK = Math.max(0, subtotalK - discountK);
+
+      const subtotalEl = document.getElementById('subtotalText');
+      const discountLabelEl = document.getElementById('discountLabelText');
+      const discountEl = document.getElementById('discountText');
+      const finalEl = document.getElementById('finalTotalText');
+      const negNote = document.getElementById('negotiableNote');
+
+      if (subtotalEl) subtotalEl.textContent = `${subtotalK}K`;
+      if (discountLabelEl) discountLabelEl.textContent = `Ưu đãi (${Math.round(rate * 100)}%):`;
+      if (discountEl) discountEl.textContent = `-${discountK}K`;
+      if (finalEl) finalEl.textContent = `${finalK}K`;
+      if (negNote) negNote.classList.toggle('hidden', !hasNegotiable);
+
+      renderOrderBillCanvas();
+    }
+
+    function getSelectedServiceNames() {
+      const game = getActiveGame();
+      const items = [];
+      if (game.isBlox && bloxFragmentAmount > 0) {
+        items.push(`Fragment (F) ${formatAmountDisplay(bloxFragmentAmount)} (${formatAmountDisplay(calcBloxPriceK(bloxFragmentAmount))}K)`);
+      }
+      if (game.isBlox && bloxBeliAmount > 0) {
+        items.push(`Beli ${formatAmountDisplay(bloxBeliAmount)} (${formatAmountDisplay(calcBloxPriceK(bloxBeliAmount))}K)`);
+      }
+      GAMES_DATA.forEach(g => {
+        getAllGameServices(g).forEach(srv => {
+          if (selectedServiceIds.has(srv.id)) {
+            items.push(`${srv.name} [${g.name}] - ${srv.price === null ? 'Thỏa thuận' : srv.price + 'K'}`);
+          }
+        });
+      });
+      return items;
+    }
+
+    function renderOrderBillCanvas() {
+      const canvas = document.getElementById('billCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const w = 680;
+      const h = 390;
+      canvas.width = w;
+      canvas.height = h;
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#120b10');
+      grad.addColorStop(0.5, '#0b1020');
+      grad.addColorStop(1, '#150d08');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 24px Inter, sans-serif';
+      ctx.fillText('ĐƠN HÀNG BẢO HÀNH - CÀY THUÊ CHUNA (VINA)', 28, 48);
+
+      const game = getActiveGame();
+      const items = getSelectedServiceNames();
+      const totalText = document.getElementById('finalTotalText')?.textContent || '0K';
+      const noteText = (document.getElementById('customerNoteInput')?.value || '').trim();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText(`Game: ${game.name}   |   ${paymentMethod === 'ck' ? 'CK' : 'Card'}: ${totalText}`, 28, 84);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '14px Inter, sans-serif';
+      const displayItems = items.length ? items : ['Chưa chọn dịch vụ (Vui lòng chọn hoặc ghi chú)'];
+      displayItems.slice(0, 6).forEach((line, idx) => {
+        ctx.fillText(`• ${line.slice(0, 66)}`, 28, 118 + idx * 24);
+      });
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '13px Inter, sans-serif';
+      ctx.fillText('Thanh toán: Chuyển khoản qua Facebook/TikTok hoặc Thẻ Zing & Garena', 28, 282);
+      if (noteText) {
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(`Ghi chú: ${noteText.slice(0, 62)}`, 28, 306);
+      }
+
+      ctx.fillStyle = '#fda4af';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText('BẮT BUỘC GỬI ẢNH NÀY CHO SHOP ĐỂ ĐƯỢC BẢO HÀNH • TẮT 2FA TRƯỚC KHI CÀY', 28, 344);
+    }
+
+    function downloadBillForDevice(deviceKey, deviceLabel) {
+      renderOrderBillCanvas();
+      const canvas = document.getElementById('billCanvas');
+      if (!canvas) return;
+      try {
+        const link = document.createElement('a');
+        link.download = `don-hang-chuna-${deviceKey}.png`;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast(`Đã tạo & tải ảnh đơn hàng (${deviceLabel}) — nhớ gửi kèm cho shop để bảo hành!`);
+      } catch (e) {
+        showToast('Không thể tải ảnh tự động, hãy nhấn giữ hoặc lưu trực tiếp khung ảnh đơn hàng!');
+      }
+    }
+
+    function buildOrderSummaryText() {
+      const game = getActiveGame();
+      const lines = ['🔥 ĐẶT ĐƠN - CÀY THUÊ CHUNA (VINA) 🔥', `🎮 Game: ${game.name}`];
+      const chosen = [];
+
+      if (game.isBlox && bloxFragmentAmount > 0) {
+        chosen.push(`• Cày Fragment (F) (${formatAmountDisplay(bloxFragmentAmount)}): ${formatAmountDisplay(calcBloxPriceK(bloxFragmentAmount))}K`);
+      }
+      if (game.isBlox && bloxBeliAmount > 0) {
+        chosen.push(`• Cày Beli (${formatAmountDisplay(bloxBeliAmount)}): ${formatAmountDisplay(calcBloxPriceK(bloxBeliAmount))}K`);
+      }
+
+      GAMES_DATA.forEach(g => {
+        getAllGameServices(g).forEach(srv => {
+          if (selectedServiceIds.has(srv.id)) {
+            chosen.push(`• ${srv.name} (${g.name}): ${srv.price === null ? 'Thỏa thuận' : srv.price + 'K'}`);
+          }
+        });
+      });
+
+      lines.push(chosen.length ? chosen.join('\n') : '• Chưa chọn dịch vụ cụ thể');
+
+      const subtotalEl = document.getElementById('subtotalText');
+      const discountEl = document.getElementById('discountText');
+      const finalEl = document.getElementById('finalTotalText');
+      lines.push(`💳 Hình thức: ${paymentMethod === 'ck' ? 'Chuyển khoản (Có ưu đãi)' : 'Card (Không ưu đãi)'}`);
+      lines.push(`💰 Tạm tính: ${subtotalEl ? subtotalEl.textContent : '0K'} | Giảm: ${discountEl ? discountEl.textContent : '-0K'} | Thành tiền: ${finalEl ? finalEl.textContent : '0K'}`);
+
+      const userVal = (document.getElementById('accountUserInput')?.value || '').trim();
+      const passVal = (document.getElementById('accountPassInput')?.value || '').trim();
+      const noteVal = (document.getElementById('customerNoteInput')?.value || '').trim();
+
+      if (userVal || passVal) {
+        lines.push(`🔐 Tài khoản: ${userVal || '(không điền)'} | Mật khẩu: ${passVal || '(không điền)'}`);
+      }
+      if (noteVal) {
+        lines.push(`📝 Ghi chú: ${noteVal}`);
+      }
+
+      return lines.join('\n');
+    }
+
+    /* ============================================================
+       HIỆU ỨNG NỀN ANIME + CLICK VFX (TÓE LỬA + SÓNG + CHÉM KIẾM)
+       ============================================================ */
+    const ambientCanvas = document.getElementById('ambient-canvas');
+    const ambientCtx = ambientCanvas ? ambientCanvas.getContext('2d') : null;
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fxCtx = fxCanvas ? fxCanvas.getContext('2d') : null;
+
+    let embers = [];
+    let sparks = [];
+    let shockwaves = [];
+    let slashes = [];
+
+    function resizeCanvases() {
+      const w = window.innerWidth || 1280;
+      const h = window.innerHeight || 720;
+      if (ambientCanvas) {
+        ambientCanvas.width = w;
+        ambientCanvas.height = h;
+      }
+      if (fxCanvas) {
+        fxCanvas.width = w;
+        fxCanvas.height = h;
+      }
+    }
+
+    function initEmbers() {
+      embers = [];
+      const w = ambientCanvas ? ambientCanvas.width : (window.innerWidth || 1280);
+      const h = ambientCanvas ? ambientCanvas.height : (window.innerHeight || 720);
+      const count = Math.min(65, Math.max(18, Math.floor(w / 20)));
+      for (let i = 0; i < count; i++) {
+        const isCyan = i % 3 === 0;
+        embers.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 2.5 + 0.9,
+          vy: -(Math.random() * 1.1 + 0.35),
+          vx: (Math.random() - 0.5) * 0.65,
+          alpha: Math.random() * 0.7 + 0.25,
+          color: isCyan ? '#00e5ff' : (Math.random() > 0.35 ? '#ff5500' : '#fef08a')
+        });
+      }
+    }
+
+    function spawnAnimeBurst(x, y) {
+      shockwaves.push({ x, y, r: 6, maxR: 98, life: 1, prog: 0, color: '#ff5500' });
+      shockwaves.push({ x, y, r: 2, maxR: 68, life: 0.95, prog: 0, color: '#00e5ff' });
+
+      for (let s = 0; s < 3; s++) {
+        const angle = (s === 0 ? -0.52 : (s === 1 ? 0.52 : 0.08)) + (Math.random() - 0.5) * 0.18;
+        slashes.push({
+          x, y,
+          angle,
+          len: 76 + Math.random() * 44,
+          life: 1,
+          prog: 0,
+          color: s === 1 ? '#00e5ff' : (s === 0 ? '#fef08a' : '#ffffff')
+        });
+      }
+
+      const palette = ['#ffffff', '#fef08a', '#f59e0b', '#ff4500', '#dc2626', '#00e5ff'];
+      for (let i = 0; i < 58; i++) {
+        const angle = (Math.PI * 2 * i) / 58 + (Math.random() - 0.5) * 0.25;
+        const speed = Math.random() * 11 + 4;
+        const isCyan = Math.random() < 0.24;
+        sparks.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: Math.random() * 3.8 + 2.1,
+          life: 1,
+          decay: Math.random() * 0.016 + 0.015,
+          color: isCyan ? '#00e5ff' : palette[Math.floor(Math.random() * 5)]
+        });
+      }
+    }
+
+    function animateEffects() {
+      try {
+        if (ambientCtx && ambientCanvas) {
+          const w = ambientCanvas.width;
+          const h = ambientCanvas.height;
+          ambientCtx.clearRect(0, 0, w, h);
+
+          for (const e of embers) {
+            e.x += e.vx + Math.sin(Date.now() * 0.0012 + e.r) * 0.25;
+            e.y += e.vy;
+            if (e.y < -12) {
+              e.y = h + 12;
+              e.x = Math.random() * w;
+            }
+            ambientCtx.save();
+            ambientCtx.globalAlpha = e.alpha;
+            ambientCtx.fillStyle = e.color;
+            ambientCtx.shadowBlur = 10;
+            ambientCtx.shadowColor = e.color;
+            ambientCtx.beginPath();
+            ambientCtx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+            ambientCtx.fill();
+            ambientCtx.restore();
+          }
+        }
+
+        if (fxCtx && fxCanvas) {
+          fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+          for (let i = shockwaves.length - 1; i >= 0; i--) {
+            const sw = shockwaves[i];
+            sw.prog = Math.min(1, sw.prog + 0.045);
+            const easeOut = 1 - Math.pow(1 - sw.prog, 3);
+            sw.r = 4 + (sw.maxR - 4) * easeOut;
+            sw.life = Math.max(0, 1 - sw.prog);
+            if (sw.life <= 0.01) {
+              shockwaves.splice(i, 1);
+              continue;
+            }
+            fxCtx.save();
+            fxCtx.globalAlpha = sw.life * 0.85;
+            fxCtx.strokeStyle = sw.color;
+            fxCtx.lineWidth = Math.max(0.8, 2.8 * sw.life);
+            fxCtx.shadowBlur = 14;
+            fxCtx.shadowColor = sw.color;
+            fxCtx.beginPath();
+            fxCtx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+            fxCtx.stroke();
+            fxCtx.restore();
+          }
+
+          for (let i = slashes.length - 1; i >= 0; i--) {
+            const sl = slashes[i];
+            sl.prog = Math.min(1, sl.prog + 0.048);
+            const sweepEase = 1 - Math.pow(1 - sl.prog, 3);
+            sl.life = sl.prog < 0.65 ? 1 : Math.max(0, (1 - sl.prog) / 0.35);
+            if (sl.prog >= 1) {
+              slashes.splice(i, 1);
+              continue;
+            }
+            const half = sl.len * (0.35 + 0.85 * sweepEase);
+            const cos = Math.cos(sl.angle);
+            const sin = Math.sin(sl.angle);
+            const thickness = Math.max(0.6, 5.2 * sl.life * (1 - sl.prog * 0.45));
+            const perpX = -sin * thickness;
+            const perpY = cos * thickness;
+
+            fxCtx.save();
+            fxCtx.globalAlpha = sl.life * 0.95;
+            fxCtx.shadowBlur = 22;
+            fxCtx.shadowColor = sl.color;
+            fxCtx.fillStyle = sl.color;
+            fxCtx.beginPath();
+            fxCtx.moveTo(sl.x - cos * half, sl.y - sin * half);
+            fxCtx.lineTo(sl.x + perpX, sl.y + perpY);
+            fxCtx.lineTo(sl.x + cos * half, sl.y + sin * half);
+            fxCtx.lineTo(sl.x - perpX, sl.y - perpY);
+            fxCtx.closePath();
+            fxCtx.fill();
+
+            fxCtx.strokeStyle = '#ffffff';
+            fxCtx.lineWidth = Math.max(0.8, 2.2 * sl.life);
+            fxCtx.beginPath();
+            fxCtx.moveTo(sl.x - cos * (half * 0.96), sl.y - sin * (half * 0.96));
+            fxCtx.lineTo(sl.x + cos * (half * 0.96), sl.y + sin * (half * 0.96));
+            fxCtx.stroke();
+            fxCtx.restore();
+          }
+
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const sp = sparks[i];
+            const prevX = sp.x;
+            const prevY = sp.y;
+            sp.x += sp.vx;
+            sp.y += sp.vy;
+            sp.vy += 0.19;
+            sp.vx *= 0.968;
+            sp.vy *= 0.975;
+            sp.life -= sp.decay;
+
+            if (sp.life <= 0.01) {
+              sparks.splice(i, 1);
+              continue;
+            }
+
+            const smoothAlpha = sp.life * sp.life * (3 - 2 * sp.life);
+            fxCtx.save();
+            fxCtx.globalAlpha = smoothAlpha;
+            fxCtx.strokeStyle = sp.color;
+            fxCtx.lineWidth = Math.max(0.7, sp.size * smoothAlpha);
+            fxCtx.lineCap = 'round';
+            fxCtx.shadowBlur = 16;
+            fxCtx.shadowColor = sp.color;
+            fxCtx.beginPath();
+            fxCtx.moveTo(prevX, prevY);
+            fxCtx.lineTo(sp.x, sp.y);
+            fxCtx.stroke();
+
+            fxCtx.fillStyle = '#ffffff';
+            fxCtx.beginPath();
+            fxCtx.arc(sp.x, sp.y, Math.max(0.7, sp.size * smoothAlpha * 0.34), 0, Math.PI * 2);
+            fxCtx.fill();
+            fxCtx.restore();
+          }
+        }
+      } catch (e) {
+        // Bỏ qua lỗi khung hình tạm thời
+      }
+
+      requestAnimationFrame(animateEffects);
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target && e.target.closest ? e.target.closest('button, a') : null;
+      if (target) {
+        spawnAnimeBurst(e.clientX, e.clientY);
+        target.classList.remove('btn-punch');
+        void target.offsetWidth;
+        target.classList.add('btn-punch');
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const copyBtn = e.target && e.target.closest ? e.target.closest('.copy-btn') : null;
+      if (copyBtn) {
+        copyTextToClipboard(copyBtn.getAttribute('data-copy') || '');
+      }
+    });
+
+    function bindControls() {
+      const fragCustomInput = document.getElementById('fragCustomInput');
+      const beliCustomInput = document.getElementById('beliCustomInput');
+      const clearBtn = document.getElementById('clearServicesBtn');
+      const copyOrderBtn = document.getElementById('copyOrderBtn');
+      const openBillModalBtn = document.getElementById('openBillModalBtn');
+      const closeBillModalBtn = document.getElementById('closeBillModalBtn');
+      const billPreviewModal = document.getElementById('billPreviewModal');
+      const createBillImageBtn = document.getElementById('createBillImageBtn');
+      const downloadConfirmBox = document.getElementById('downloadConfirmBox');
+      const cancelDownloadConfirmBtn = document.getElementById('cancelDownloadConfirmBtn');
+      const dlIosBtn = document.getElementById('dlIosBtn');
+      const dlAndroidBtn = document.getElementById('dlAndroidBtn');
+      const dlPcBtn = document.getElementById('dlPcBtn');
+      const copyCardBtn = document.getElementById('copyCardBtn');
+      const togglePassBtn = document.getElementById('togglePassBtn');
+      const passInput = document.getElementById('accountPassInput');
+      const noteInput = document.getElementById('customerNoteInput');
+      const cardInfoInput = document.getElementById('cardInfoInput');
+      const payCkBtn = document.getElementById('payMethodCkBtn');
+      const payCardBtn = document.getElementById('payMethodCardBtn');
+
+      function syncPaymentButtons() {
+        if (payCkBtn) {
+          payCkBtn.className = paymentMethod === 'ck'
+            ? 'pay-method-btn px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950 font-black transition'
+            : 'pay-method-btn px-2.5 py-1 rounded-md text-slate-300 hover:text-white font-bold transition';
+        }
+        if (payCardBtn) {
+          payCardBtn.className = paymentMethod === 'card'
+            ? 'pay-method-btn px-2.5 py-1 rounded-md bg-amber-500 text-slate-950 font-black transition'
+            : 'pay-method-btn px-2.5 py-1 rounded-md text-slate-300 hover:text-white font-bold transition';
+        }
+      }
+
+      if (payCkBtn) {
+        payCkBtn.addEventListener('click', () => {
+          paymentMethod = 'ck';
+          syncPaymentButtons();
+          updateTotal();
+        });
+      }
+
+      if (payCardBtn) {
+        payCardBtn.addEventListener('click', () => {
+          paymentMethod = 'card';
+          syncPaymentButtons();
+          updateTotal();
+        });
+      }
+
+      syncPaymentButtons();
+
+      function bindBloxCurrencyInput(inputEl, setter) {
+        if (!inputEl) return;
+        inputEl.addEventListener('input', () => {
+          setter(parseBloxAmount(inputEl.value));
+          syncBloxSliders();
+          updateTotal();
+        });
+        const normalize = () => {
+          const val = parseBloxAmount(inputEl.value);
+          setter(val);
+          inputEl.value = val > 0 ? formatAmountDisplay(val) : '';
+          syncBloxSliders();
+          updateTotal();
+        };
+        inputEl.addEventListener('change', normalize);
+        inputEl.addEventListener('blur', normalize);
+      }
+
+      bindBloxCurrencyInput(fragCustomInput, v => { bloxFragmentAmount = v; });
+      bindBloxCurrencyInput(beliCustomInput, v => { bloxBeliAmount = v; });
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          selectedServiceIds.clear();
+          bloxFragmentAmount = 0;
+          bloxBeliAmount = 0;
+          if (fragCustomInput) fragCustomInput.value = '';
+          if (beliCustomInput) beliCustomInput.value = '';
+          syncBloxSliders();
+          renderServices(getActiveGame());
+          updateTotal();
+          showToast('Đã bỏ chọn tất cả dịch vụ');
+        });
+      }
+
+      if (copyOrderBtn) {
+        copyOrderBtn.addEventListener('click', () => {
+          copyTextToClipboard(buildOrderSummaryText());
+        });
+      }
+
+      if (openBillModalBtn && billPreviewModal) {
+        openBillModalBtn.addEventListener('click', () => {
+          renderOrderBillCanvas();
+          if (downloadConfirmBox) downloadConfirmBox.classList.add('hidden');
+          billPreviewModal.classList.remove('hidden');
+        });
+      }
+
+      if (closeBillModalBtn && billPreviewModal) {
+        closeBillModalBtn.addEventListener('click', () => {
+          billPreviewModal.classList.add('hidden');
+          if (downloadConfirmBox) downloadConfirmBox.classList.add('hidden');
+        });
+      }
+
+      if (createBillImageBtn && downloadConfirmBox) {
+        createBillImageBtn.addEventListener('click', () => {
+          renderOrderBillCanvas();
+          downloadConfirmBox.classList.remove('hidden');
+        });
+      }
+
+      if (cancelDownloadConfirmBtn && downloadConfirmBox) {
+        cancelDownloadConfirmBtn.addEventListener('click', () => {
+          downloadConfirmBox.classList.add('hidden');
+        });
+      }
+
+      if (dlIosBtn) {
+        dlIosBtn.addEventListener('click', () => downloadBillForDevice('ios', 'cho iOS'));
+      }
+      if (dlAndroidBtn) {
+        dlAndroidBtn.addEventListener('click', () => downloadBillForDevice('android', 'cho Android'));
+      }
+      if (dlPcBtn) {
+        dlPcBtn.addEventListener('click', () => downloadBillForDevice('may-tinh', 'cho máy tính'));
+      }
+
+      if (copyCardBtn) {
+        copyCardBtn.addEventListener('click', () => {
+          copyTextToClipboard(cardInfoInput?.value || 'Thẻ Zing / Thẻ Garena');
+        });
+      }
+
+      [noteInput, cardInfoInput].forEach(el => {
+        if (el) {
+          el.addEventListener('input', () => renderOrderBillCanvas());
+        }
+      });
+
+      bindSendChannelLink('sendFb1Link', 'FB 1');
+      bindSendChannelLink('sendFb2Link', 'FB 2');
+      bindSendChannelLink('sendTt1Link', 'TikTok 1');
+      bindSendChannelLink('sendTt2Link', 'TikTok 2');
+
+      if (togglePassBtn && passInput) {
+        togglePassBtn.addEventListener('click', () => {
+          const isPass = passInput.type === 'password';
+          passInput.type = isPass ? 'text' : 'password';
+          togglePassBtn.textContent = isPass ? 'Ẩn' : 'Hiện';
+        });
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+      initEmbers();
+    });
+
+    window.addEventListener('load', () => {
+      resizeCanvases();
+      initEmbers();
+      bindControls();
+      renderGameList();
+      renderServices(getActiveGame());
+      syncBloxSliders();
+      updateTotal();
+      renderOrderBillCanvas();
+      animateEffects();
+    });
+  </script>
+</body>
+</html>
